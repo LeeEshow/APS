@@ -1,0 +1,396 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/icon?family=Material+Icons');
+
+/* CSS Reset */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  font-family: var(--font-sans);
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color var(--transition-normal), color var(--transition-normal);
+}
+
+body {
+  line-height: 1.5;
+}
+
+#root {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Scrollbar Styles */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-app);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-neutral-400);
+  border-radius: var(--radius-full);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-neutral-500);
+}
+
+@media (prefers-color-scheme: dark) {
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-neutral-700);
+  }
+  
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-neutral-600);
+  }
+}
+
+/* Basic Typography */
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+a {
+  color: var(--color-primary-500);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+a:hover {
+  color: var(--color-primary-600);
+}
+
+/* Utilities */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Smooth fade-in animation utility */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.animate-fade-in {
+  animation: fadeIn var(--transition-normal) forwards;
+}
+
+/* --- React View Transitions Recipes --- */
+:root {
+  --duration-exit: 150ms;
+  --duration-enter: 210ms;
+  --duration-move: 400ms;
+}
+
+@keyframes fade {
+  from { filter: blur(3px); opacity: 0; }
+  to { filter: blur(0); opacity: 1; }
+}
+
+@keyframes pure-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes scale-down {
+  from { transform: scale(1); opacity: 1; }
+  to { transform: scale(0.95); opacity: 0; }
+}
+
+@keyframes scale-up {
+  from { transform: scale(0.95); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* Fade Classes */
+::view-transition-old(fade-out) {
+  animation: var(--duration-exit) ease-in pure-fade reverse;
+}
+::view-transition-new(fade-in) {
+  animation: var(--duration-enter) ease-out var(--duration-exit) both pure-fade;
+}
+
+/* Scale Classes (Modal triggers) */
+::view-transition-old(scale-out) {
+  animation: var(--duration-exit) ease-in scale-down;
+}
+::view-transition-new(scale-in) {
+  animation: var(--duration-enter) ease-out var(--duration-exit) both scale-up;
+}
+
+/* Calendar Block Enter / Exit */
+@keyframes cal-block-in {
+  from { opacity: 0; transform: scale(0.93) translateY(5px); }
+  to   { opacity: 1; transform: scale(1)    translateY(0); }
+}
+@keyframes cal-block-out {
+  from { opacity: 1; transform: scale(1); }
+  to   { opacity: 0; transform: scale(0.95); }
+}
+::view-transition-new(.cal-block-in) {
+  animation: 240ms cubic-bezier(0.34, 1.12, 0.64, 1) both cal-block-in;
+}
+::view-transition-old(.cal-block-out) {
+  animation: 140ms ease-in both cal-block-out;
+}
+
+/* Slide (Vertical) — Suspense Reveal */
+@keyframes slide-y {
+  from { transform: translateY(var(--slide-y-offset, 10px)); }
+  to { transform: translateY(0); }
+}
+::view-transition-old(.slide-down) {
+  animation:
+    var(--duration-exit) ease-out both fade reverse,
+    var(--duration-exit) ease-out both slide-y reverse;
+}
+::view-transition-new(.slide-up) {
+  animation:
+    var(--duration-enter) ease-in var(--duration-exit) both fade,
+    var(--duration-move) ease-in both slide-y;
+}
+
+/* Directional Navigation — for hierarchical or ordered sequences */
+@keyframes slide {
+  from { translate: var(--slide-offset); }
+  to { translate: 0; }
+}
+::view-transition-old(.nav-forward) {
+  --slide-offset: -60px;
+  animation:
+    var(--duration-exit) ease-in both fade reverse,
+    var(--duration-move) ease-in-out both slide reverse;
+}
+::view-transition-new(.nav-forward) {
+  --slide-offset: 60px;
+  animation:
+    var(--duration-enter) ease-out var(--duration-exit) both fade,
+    var(--duration-move) ease-in-out both slide;
+}
+::view-transition-old(.nav-back) {
+  --slide-offset: 60px;
+  animation:
+    var(--duration-exit) ease-in both fade reverse,
+    var(--duration-move) ease-in-out both slide reverse;
+}
+::view-transition-new(.nav-back) {
+  --slide-offset: -60px;
+  animation:
+    var(--duration-enter) ease-out var(--duration-exit) both fade,
+    var(--duration-move) ease-in-out both slide;
+}
+
+/* Shared Element Morph */
+::view-transition-group(.morph) {
+  animation-duration: var(--duration-move);
+}
+::view-transition-image-pair(.morph) {
+  animation-name: via-blur;
+}
+@keyframes via-blur {
+  30% { filter: blur(3px); }
+}
+
+/* Text Morph — avoids raster scaling on text shared elements */
+::view-transition-group(.text-morph) {
+  animation-duration: var(--duration-move);
+}
+::view-transition-old(.text-morph) {
+  display: none;
+}
+::view-transition-new(.text-morph) {
+  animation: none;
+  object-fit: none;
+  object-position: left top;
+}
+
+/* Persistent Element Isolation — header and sidebar stay static during page transitions */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-group(site-sidebar) {
+  animation: none;
+  z-index: 90;
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+/* Placeholder text color */
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-placeholder) !important;
+  opacity: 1 !important;
+}
+
+/* Native date/time picker icons — adapt to dark mode
+   ① system prefers-color-scheme: dark
+   ② app-level dark tokens (both use same :root overrides) */
+@media (prefers-color-scheme: dark) {
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator,
+  input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+    filter: invert(1) opacity(0.45);
+    cursor: pointer;
+  }
+
+  input[type="date"]::-webkit-calendar-picker-indicator:hover,
+  input[type="time"]::-webkit-calendar-picker-indicator:hover,
+  input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
+    filter: invert(1) opacity(0.8);
+  }
+}
+
+/* Scrollbar Hiding Utility */
+.no-scrollbar {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none; /* Chrome, Safari and Opera */
+}
+
+/* ── Select Component ────────────────────────────────────────── */
+.select-option {
+  padding: 9px 14px;
+  font-size: 0.9375rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  transition: background-color 80ms ease;
+}
+.select-option:hover {
+  background-color: var(--modal-bg-body);
+}
+.select-option[aria-selected="true"] {
+  background-color: var(--modal-bg-body);
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+/* ── Button Component ─────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  border: none;
+  user-select: none;
+  outline: none;
+  transition: background-color 120ms ease, box-shadow 120ms ease, transform 80ms ease, border-color 120ms ease;
+  cursor: pointer;
+}
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.97) translateY(1px);
+}
+
+/* sizes */
+.btn-sm { padding: 4px 12px;  font-size: 0.8125rem; border-radius: 6px;  gap: 5px; }
+.btn-md { padding: 7px 16px;  font-size: 0.875rem;  border-radius: 8px;  gap: 6px; }
+.btn-lg { padding: 10px 22px; font-size: 1rem;      border-radius: 10px; gap: 8px; }
+
+/* primary */
+.btn-primary {
+  background-color: var(--color-accent);
+  color: #FFFFFF;
+  border: 1px solid transparent;
+  box-shadow: 0 1px 4px rgba(37,99,235,0.25);
+}
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--color-accent-dark);
+  box-shadow: 0 2px 8px rgba(37,99,235,0.35), 0 1px 3px rgba(37,99,235,0.2);
+}
+.btn-primary:active:not(:disabled) {
+  box-shadow: 0 1px 2px rgba(37,99,235,0.2);
+}
+
+/* secondary */
+.btn-secondary {
+  background-color: var(--modal-bg-header);
+  color: var(--modal-text-title);
+  border: 1px solid var(--modal-border);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+}
+.btn-secondary:hover:not(:disabled) {
+  background-color: var(--modal-bg-body);
+  border-color: var(--color-accent);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+.btn-secondary:active:not(:disabled) {
+  border-color: var(--color-accent-dark);
+  box-shadow: none;
+}
+
+/* ghost */
+.btn-ghost {
+  background-color: transparent;
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+  box-shadow: none;
+}
+.btn-ghost:hover:not(:disabled) {
+  background-color: var(--modal-bg-body);
+}
+
+/* danger */
+.btn-danger {
+  background-color: var(--color-danger);
+  color: #FFFFFF;
+  border: 1px solid transparent;
+  box-shadow: 0 1px 4px rgba(220,38,38,0.15);
+}
+.btn-danger:hover:not(:disabled) {
+  background-color: #B91C1C;
+  box-shadow: 0 2px 8px rgba(220,38,38,0.28);
+}
+.btn-danger:active:not(:disabled) {
+  box-shadow: 0 1px 2px rgba(220,38,38,0.2);
+}
+
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}

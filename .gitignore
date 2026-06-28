@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+
+# SQLite database (local dev data, not source)
+backend/scheduling.db
+backend/scheduling.db-shm
+backend/scheduling.db-wal
+
+# Uploads / scratch
+backend/uploads/
+backend/scratch/
+
+# Env files
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.vs/
+**/.vs/
+
+# Backend SQLite WAL data dirs (other variants)
+backend/scratch/
+
+# Claude / agent local state
+.claude/
+.agents/

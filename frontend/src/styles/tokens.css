@@ -1,0 +1,184 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Noto+Sans+TC:wght@300;400;500;600&display=swap');
+
+:root {
+  /* ── Neutral Palette — Zinc ───────────────────────────────────
+     選用 Zinc 而非 Stone（偏暖棕）或 Slate（偏冷藍），
+     維持視覺中性、不帶色溫偏移。                              */
+  --color-neutral-50:  #FAFAFA;
+  --color-neutral-100: #F4F4F5;
+  --color-neutral-200: #E4E4E7;
+  --color-neutral-300: #D4D4D8;
+  --color-neutral-400: #A1A1AA;
+  --color-neutral-500: #71717A;
+  --color-neutral-600: #52525B;
+  --color-neutral-700: #3F3F46;
+  --color-neutral-800: #27272A;
+  --color-neutral-900: #18181B;
+  --color-neutral-950: #09090B;
+
+  /* ── Accent — Steel Blue ──────────────────────────────────────
+     系統主題色。沉穩不搶眼，與 Zinc 中性底色形成清晰對比。
+     亮色用較深的 Blue 600，暗色改 Blue 500（避免過暗融入背景）。
+     用途：Button primary、Input focus 框線、強調文字、鎖定狀態。  */
+  --color-accent:       #2563EB;   /* Blue 600 — 主強調色 */
+  --color-accent-light: #EFF6FF;   /* Blue 50  — 淡底色（badge 背景等） */
+  --color-accent-dark:  #1D4ED8;   /* Blue 700 — hover 加深 */
+
+  /* ── Semantic Colors ──────────────────────────────────────────
+     功能性配色，僅用於對應語意，不作裝飾用途。               */
+  --color-success:    #16A34A;
+  --color-success-bg: #DCFCE7;
+  --color-warning:    #D97706;
+  --color-warning-bg: #FEF3C7;
+  --color-danger:     #DC2626;     /* 刪除、解鎖等破壞性操作 */
+  --color-danger-bg:  #FEE2E2;
+  --color-info:       #2563EB;
+  --color-info-bg:    #DBEAFE;
+
+  /* ── Calendar Block Colors ────────────────────────────────────
+     每種排程 Block 類型的背景 / 文字對色組。
+     亮色模式用飽和淡底 + 深色字；暗色模式改 rgba 半透明底。  */
+  --block-production-bg:    #DBEAFE;
+  --block-production-text:  #1E3A8A;
+  --block-maintenance-bg:   #FEF3C7;
+  --block-maintenance-text: #92400E;
+  --block-training-bg:      #EDE9FE;
+  --block-training-text:    #4C1D95;
+  --block-downtime-bg:      #FEE2E2;
+  --block-downtime-text:    #991B1B;
+  --block-setup-bg:         #F4F4F5;
+  --block-setup-text:       #3F3F46;
+  --block-custom-bg:        #EFF6FF;
+  --block-custom-text:      #1E3A8A;
+
+  /* ── Modal / Sub-window Colors ───────────────────────────────
+     子視窗三段式結構（Header / Body / Footer）獨立 token，
+     與全局背景色系隔離，方便單獨調整子視窗風格。
+
+     亮色：Header=白、Body=極淡灰（#F4F4F5）、Footer=白
+           三段形成微妙層次，Body 略沉讓內容區有縱深感。
+     暗色：Header/Footer=#2C2C30、Body=#232326
+           Body 比 Header 稍深，維持相同的層次邏輯。           */
+  --modal-bg-header:  #FFFFFF;           /* 標題列背景 */
+  --modal-bg-body:    #F4F4F5;           /* 內容區背景（略深於 header） */
+  --modal-bg-footer:  #FFFFFF;           /* 操作列背景 */
+  --modal-border:     #E4E4E7;           /* 分隔線（Zinc 200） */
+  --modal-text-title: #18181B;           /* 子視窗標題主文字（Zinc 900） */
+  --modal-scrim:      rgba(24, 24, 27, 0.2); /* 背景遮罩，亮色半透明 */
+
+  /* ── Global Text Colors ───────────────────────────────────────
+     【主要文字】   --text-primary    → 標題、輸入值、重要數值
+     【欄位標題】   --text-secondary  → Input/Select label、次要說明
+     【輔助備註】   --text-muted      → hint 文字、小標籤、圖示
+     【Placeholder】--text-placeholder→ 輸入框提示文字（介於 secondary 與 muted 之間）
+     【強調底文字】 --text-on-accent  → 放在 accent 色塊上的文字（白）  */
+  --bg-app:            #F4F4F5;
+  --bg-surface:        #FFFFFF;
+  --bg-surface-hover:  var(--color-neutral-50);
+  --bg-surface-active: var(--color-neutral-100);
+  --border-subtle:     var(--color-neutral-200);
+  --border-strong:     var(--color-neutral-300);
+
+  --text-primary:      var(--color-neutral-900);  /* #18181B — 主要文字 */
+  --text-secondary:    var(--color-neutral-600);  /* #52525B — 欄位標題、次要說明 */
+  --text-muted:        var(--color-neutral-400);  /* #A1A1AA — 輔助備註、hint */
+  --text-placeholder:  var(--color-neutral-500);  /* #71717A — 輸入框 placeholder */
+  --text-on-accent:    #FFFFFF;                   /* accent 色塊上的文字 */
+
+  /* ── Font Families ────────────────────────────────────────────
+     內文：DM Sans（幾何感、文青風）+ Noto Sans TC（中文 fallback）
+     數字：JetBrains Mono（時間、ID、數值欄位，等寬對齊）         */
+  --font-sans: 'DM Sans', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* ── Spacing Scale ────────────────────────────────────────────
+     基於 4pt 格線系統（0.25rem = 4px）。                       */
+  --spacing-1:  0.25rem;
+  --spacing-2:  0.5rem;
+  --spacing-3:  0.75rem;
+  --spacing-4:  1rem;
+  --spacing-5:  1.25rem;
+  --spacing-6:  1.5rem;
+  --spacing-8:  2rem;
+  --spacing-10: 2.5rem;
+  --spacing-12: 3rem;
+  --spacing-16: 4rem;
+
+  /* ── Border Radii ─────────────────────────────────────────────  */
+  --radius-sm:   0.25rem;
+  --radius-md:   0.375rem;
+  --radius-lg:   0.5rem;
+  --radius-xl:   0.75rem;
+  --radius-2xl:  1rem;
+  --radius-full: 9999px;
+
+  /* ── Elevation Shadows ────────────────────────────────────────
+     使用 Zinc 950（#09090B）作為陰影底色，避免純黑過重。       */
+  --shadow-sm:    0 1px 2px 0 rgba(9, 9, 11, 0.05);
+  --shadow-md:    0 4px 6px -1px rgba(9, 9, 11, 0.08), 0 2px 4px -1px rgba(9, 9, 11, 0.04);
+  --shadow-lg:    0 10px 15px -3px rgba(9, 9, 11, 0.08), 0 4px 6px -2px rgba(9, 9, 11, 0.03);
+  --shadow-xl:    0 20px 25px -5px rgba(9, 9, 11, 0.08), 0 10px 10px -5px rgba(9, 9, 11, 0.03);
+  --shadow-inner: inset 0 2px 4px 0 rgba(9, 9, 11, 0.05);
+
+  /* ── Transitions ──────────────────────────────────────────────
+     Button / Select hover 動畫不使用這裡的 token（直接寫 ms），
+     避免與 CSS class 動畫共用造成混淆。                        */
+  --transition-fast:   150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-normal: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow:   350ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ── Dark Mode Overrides ────────────────────────────────────────
+   只覆寫「會因明暗改變的語意 token」，原色板（--color-neutral-*）
+   保持不動，讓元件直接引用語意 token 而非原色板。               */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-app:            #09090B;
+    --bg-surface:        #18181B;
+    --bg-surface-hover:  #27272A;
+    --bg-surface-active: #3F3F46;
+    --border-subtle:     #27272A;
+    --border-strong:     #3F3F46;
+
+    /* 文字色在暗色模式下翻轉層次：
+       primary = 近白、secondary = 中灰、muted = 深灰（相對背景）  */
+    --text-primary:      #FAFAFA;   /* 主要文字 */
+    --text-secondary:    #A1A1AA;   /* 欄位標題、次要說明（Zinc 400） */
+    --text-muted:        #52525B;   /* 輔助備註（Zinc 600，暗底下退後） */
+    --text-placeholder:  #71717A;   /* Placeholder（Zinc 500，比 secondary 再沉） */
+
+    /* 子視窗：Header/Footer 稍亮（#2C2C30），Body 更深（#232326），
+       維持與亮色模式相同的「body 略沉」層次感。                  */
+    --modal-bg-header:  #2C2C30;
+    --modal-bg-body:    #232326;
+    --modal-bg-footer:  #2C2C30;
+    --modal-border:     #3A3A3E;
+    --modal-text-title: #F4F4F5;           /* 標題文字（Zinc 100） */
+    --modal-scrim:      rgba(0, 0, 0, 0.45);
+
+    /* 強調色在暗色模式下調亮一階（Blue 500），
+       避免 Blue 600 在深色背景上顯得過暗。                       */
+    --color-accent:       #3B82F6;   /* Blue 500 */
+    --color-accent-light: rgba(59, 130, 246, 0.18);
+    --color-accent-dark:  #2563EB;   /* Blue 600 — hover */
+
+    --color-success-bg:  #052E16;
+    --color-warning-bg:  #1C1007;
+    --color-danger-bg:   #1C0A0A;
+    --color-info-bg:     #0A1628;
+
+    /* Calendar Block 暗色：改用半透明底色避免色塊過亮搶版面。    */
+    --block-production-bg:    rgba(37, 99, 235, 0.18);
+    --block-production-text:  #93C5FD;
+    --block-maintenance-bg:   rgba(217, 119, 6, 0.18);
+    --block-maintenance-text: #FCD34D;
+    --block-training-bg:      rgba(109, 40, 217, 0.18);
+    --block-training-text:    #C4B5FD;
+    --block-downtime-bg:      rgba(220, 38, 38, 0.18);
+    --block-downtime-text:    #FCA5A5;
+    --block-setup-bg:         rgba(63, 63, 70, 0.4);
+    --block-setup-text:       #A1A1AA;
+    --block-custom-bg:        rgba(96, 165, 250, 0.15);
+    --block-custom-text:      #93C5FD;
+  }
+}

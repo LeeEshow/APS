@@ -1,0 +1,63 @@
+import type { ProductionLine } from './types';
+
+export const mockLines: ProductionLine[] = [
+  {
+    lineId: 'LINE-01',
+    lineName: '產線 1',
+    lineType: 'SMT',
+    displayColor: '#5c7c99',
+    dailyAvailableHours: 20,
+    setupTimeMin: 30,
+    minLotSize: 50,
+    flexibilityPct: 10,
+    isActive: true,
+    maintenances: [
+      {
+        id: 'MAINT-L01-01',
+        lineId: 'LINE-01',
+        maintenanceType: 'PERIODIC',
+        recurrence: 'WEEKLY',
+        dayOfWeek: 1,
+        startTime: '08:00:00',
+        durationMin: 60,
+        effectiveDate: '2026-01-01',
+        isActive: true,
+      },
+    ],
+  },
+  {
+    lineId: 'LINE-02',
+    lineName: '產線 2',
+    lineType: 'ASSEMBLY',
+    displayColor: '#6b8272',
+    dailyAvailableHours: 20,
+    setupTimeMin: 20,
+    minLotSize: 30,
+    flexibilityPct: 10,
+    isActive: true,
+    maintenances: [
+      {
+        id: 'MAINT-L02-01',
+        lineId: 'LINE-02',
+        maintenanceType: 'ONE_TIME',
+        recurrence: 'NONE',
+        startTime: '09:00:00',
+        durationMin: 120,
+        effectiveDate: '2026-07-01',
+        isActive: true,
+      },
+    ],
+  },
+  {
+    lineId: 'LINE-03',
+    lineName: '產線 3',
+    lineType: 'SMT',
+    displayColor: '#a18572',
+    dailyAvailableHours: 16,
+    setupTimeMin: 30,
+    minLotSize: 50,
+    flexibilityPct: 15,
+    isActive: false,
+    maintenances: [],
+  },
+];
