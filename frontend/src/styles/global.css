@@ -155,10 +155,19 @@ a:hover {
   to   { opacity: 0; transform: scale(0.95); }
 }
 ::view-transition-new(.cal-block-in) {
-  animation: 240ms cubic-bezier(0.34, 1.12, 0.64, 1) both cal-block-in;
+  animation: 150ms cubic-bezier(0.34, 1.12, 0.64, 1) both cal-block-in;
 }
 ::view-transition-old(.cal-block-out) {
-  animation: 140ms ease-in both cal-block-out;
+  animation: 90ms ease-in both cal-block-out;
+}
+
+/* 線別篩選切換時，留下的區塊要「補位填滿寬度」（lane 重新分配造成的寬度/位置變化）。
+   延遲 90ms（跟 cal-block-out 的退場時間對齊）讓退場先跑完，才開始補位動畫，
+   避免兩個動作同時疊在一起、看起來像區塊在閃爍跳動。 */
+::view-transition-group(.cal-block-resize) {
+  animation-duration: 220ms;
+  animation-delay: 90ms;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* Slide (Vertical) — Suspense Reveal */

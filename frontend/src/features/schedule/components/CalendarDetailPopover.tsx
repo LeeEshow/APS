@@ -97,14 +97,15 @@ export const CalendarDetailPopover: React.FC<CalendarDetailPopoverProps> = ({
 
   const productionItems = [
     { label: '排程類型', value: typeLabel, badge: true },
-    { label: '工單名稱', value: b.title },
     { label: '工單 ID', value: shortId, isMono: true, title: b.id },
+    { label: '工單名稱', value: b.title },
     ...(bomId ? [{ label: 'BOM ID', value: bomId, isMono: true }] : []),
     ...(bomName ? [{ label: isProduction ? 'BOM 品名' : '備註說明', value: bomName }] : []),
     ...(qtyVal ? [{ label: '生產數量 (Qty)', value: qtyVal, isHighlight: true }] : []),
   ];
 
   const scheduleItems = [
+    ...(resource ? [{ label: '線別', value: resource.label }] : []),
     { label: '預計開始', value: formatDate(b.startAt), isMono: true },
     { label: '預計完工', value: formatDate(b.endAt), isMono: true },
     { label: '預期工時', value: getDurationText(b.startAt, b.endAt) },

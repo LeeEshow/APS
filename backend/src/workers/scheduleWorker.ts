@@ -21,6 +21,31 @@ function sleep(ms: number) {
     return new Promise(resolve => setTimeout(resolve, ms));
 }
 
+// 局部搜尋（Local Search）的隨機交換鄰域，必須使用獨立於全域 Math.random() 的亂數源。
+// 原因：Math.random() 是整個程式唯一一份的全域亂數產生器，任何其他用途（例如工單 ID 產生）
+// 多呼叫幾次，都會把後面局部搜尋實際洗到的隨機數序列往後推移，導致同樣的初始排序，
+// 不同次執行卻洗出不同的最終順序——這跟排程邏輯本身無關，純粹是亂數狀態被意外共用。
+// mulberry32：簡單、快速、足夠均勻的 32-bit 種子 PRNG。
+function createSeededRandom(seed: number): () => number {
+    let state = seed >>> 0;
+    return function () {
+        state = (state + 0x6D2B79F5) >>> 0;
+        let t = state;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+// 種子取自 jobId 的字串雜湊，跟 Math.random() 完全無關，同一個 jobId 重跑也會得到一致的搜尋軌跡
+function hashStringToSeed(str: string): number {
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) {
+        hash = (Math.imul(31, hash) + str.charCodeAt(i)) | 0;
+    }
+    return hash;
+}
+
 class ExecutionLogger {
     private logs: Array<{
         timestamp: string;
@@ -145,6 +170,18 @@ function findGaps(
     return gaps;
 }
 
+// 工單 ID：純身份識別碼，不夾帶任何業務語意（不編碼 bomId/deadline/planId）。
+// {prefix}-{6 碼 16 進位大寫}，例如 WO-7F2A9C。16^6 ≈ 1677 萬種組合，碰撞機率極低，
+// 但 block_id 是全域 PRIMARY KEY，仍查資料庫避免萬一重複。
+function generateShortId(prefix: string): string {
+    let id: string;
+    do {
+        const hex = Math.floor(Math.random() * 0x1000000).toString(16).toUpperCase().padStart(6, '0');
+        id = `${prefix}-${hex}`;
+    } while (db.prepare('SELECT 1 FROM manual_block WHERE block_id = ?').get(id));
+    return id;
+}
+
 
 async function run() {
     const logger = new ExecutionLogger();
@@ -249,11 +286,23 @@ async function run() {
         const isReschedule = !!planId;
         const sourcePlanId = isReschedule ? planId : prevPlanId;
 
-        const lockedWoIds = new Set<string>(
-            sourcePlanId
-                ? (db.prepare("SELECT wo_id FROM schedule_work_order_lock WHERE plan_id = ? AND is_locked = 1").all(sourcePlanId) as any[]).map(r => r.wo_id)
-                : []
-        );
+        // 判斷「這個需求是否已經被鎖定」不能靠重算一個固定格式的 woId 去比對
+        // schedule_work_order_lock.wo_id（woId 現在是純隨機身份識別碼，無法重算還原），
+        // 改成直接看鎖定的 PRODUCTION manual_block 的 note.soAndLines 記錄了哪些 SO/明細已經被滿足。
+        const lockedSoLineKeys = new Set<string>();
+        if (sourcePlanId) {
+            const lockedProdBlocks = db.prepare(
+                "SELECT note FROM manual_block WHERE plan_id = ? AND block_type = 'PRODUCTION' AND is_locked = 1"
+            ).all(sourcePlanId) as any[];
+            lockedProdBlocks.forEach(b => {
+                try {
+                    const noteObj = JSON.parse(b.note || '{}');
+                    (noteObj.soAndLines || []).forEach((sl: any) => {
+                        lockedSoLineKeys.add(`${sl.soId}::${sl.lineNo}`);
+                    });
+                } catch (e) {}
+            });
+        }
 
         // 載入前一版計畫的所有手動 Block（排除生產類型且未鎖定的工單）
         const prevManualBlocks = (!isReschedule && sourcePlanId)
@@ -272,7 +321,7 @@ async function run() {
         if (sourcePlanId) {
             logger.info('PREPROCESS', `載入計畫 ${sourcePlanId} 的鎖定與 Block 設定作為參考`, {
                 isReschedule,
-                lockedWorkOrdersCount: lockedWoIds.size,
+                lockedSoLineCount: lockedSoLineKeys.size,
                 manualBlocksToCarryCount: prevManualBlocks.length
             });
         }
@@ -287,13 +336,15 @@ async function run() {
 
             const totalQty = group.reduce((sum, o) => sum + o.required_qty, 0);
             const deadlineMs = new Date(first.deadline_at).getTime();
-            const woId = `WO-${bomId}-${deadlineMs}`;
 
-            // 如果該工單在上一版計畫中已經被鎖定，則不參與重新排程尋優，其原始位置將會被複製保留
-            if (lockedWoIds.has(woId)) {
-                logger.info('PREPROCESS', `工單 ${woId} 在前一版計畫中已鎖定，不參與本次重新排程尋優`, { woId });
+            // 如果這個需求（這組 SO 明細）在上一版計畫中已經被鎖定，則不參與重新排程尋優，其原始位置將會被複製保留
+            const allCovered = group.every(o => lockedSoLineKeys.has(`${o.so_id}::${o.line_no}`));
+            if (allCovered) {
+                logger.info('PREPROCESS', `需求（BOM ${bomId}，交期 ${first.deadline_at}）在前一版計畫中已鎖定，不參與本次重新排程尋優`, { bomId, deadlineAt: first.deadline_at });
                 return;
             }
+
+            const woId = generateShortId('WO');
 
             // Step 0.3 Backward Scheduling (逆推最晚開工日)
             const dailyNetMinutes = 24.0 * 60; // 預設每日 1440 分鐘
@@ -384,7 +435,7 @@ async function run() {
                         const deadlineMs = endMs; // 模擬在最後一天
 
                         const wo: WorkOrder = {
-                            woId: `WO-SAFETY-${bomId}-${Date.now()}`,
+                            woId: generateShortId('WO'),
                             bomId,
                             bomName: `${bom.bom_name} (安全庫存補產)`,
                             qty: replenishQty,
@@ -520,17 +571,20 @@ async function run() {
         });
         logger.info('SOLVER', '初始工單排程順序已定', { initialSequence: bestOrder.map(w => w.woId) });
 
+        // 局部搜尋專用的獨立亂數源，跟 generateShortId() 等其他用途的 Math.random() 完全脫鉤
+        const localSearchRandom = createSeededRandom(hashStringToSeed(jobId));
+
         let bestSchedule: ScheduledItem[] = [];
         let bestCost = Infinity; // 我們此處使用目標函數 Cost，越小越好 (Requirement.md Step A.4)
         let bestMetrics = { deliveryRatePct: 0, setupCount: 0, utilizationPct: 0 };
-        
+
         for (let iter = 0; iter < iterations; iter++) {
             const currentOrder = [...bestOrder];
             let swapDetails: any = null;
             if (iter > 0) {
                 // 局部搜尋的 Swap 鄰域 (Requirement.md Step A.4)
-                const idx1 = Math.floor(Math.random() * currentOrder.length);
-                const idx2 = Math.floor(Math.random() * currentOrder.length);
+                const idx1 = Math.floor(localSearchRandom() * currentOrder.length);
+                const idx2 = Math.floor(localSearchRandom() * currentOrder.length);
                 if (idx1 !== idx2 && currentOrder.length > 1) {
                     const temp = currentOrder[idx1];
                     currentOrder[idx1] = currentOrder[idx2];
@@ -664,11 +718,14 @@ async function run() {
                     alertType: item.alertType,
                     isShortage: item.isShortage,
                     soAndLines: item.soAndLines,
-                    shortageDetails: item.shortageDetails.length > 0 ? item.shortageDetails : undefined
+                    shortageDetails: item.shortageDetails.length > 0 ? item.shortageDetails : undefined,
+                    // deadlineAt 原本只活在舊版可重算的 woId 字串裡；ID 改成純身份識別碼後，
+                    // 這是唯一真正會遺失的資訊，所以另外明確存進 note，而不是夾帶在 ID 裡
+                    deadlineAt: item.deadlineAt
                 };
 
                 insertBlock.run(
-                    `${targetPlanId}-${item.woId}`,
+                    item.woId,
                     targetPlanId,
                     item.lineId,
                     item.bomId,
@@ -687,13 +744,19 @@ async function run() {
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 `);
 
+                // block_id 是全域 PRIMARY KEY，複製到新計畫版本時必須換一個新 ID（不能沿用舊的，
+                // 也不能像以前那樣靠字串切割 planId 前綴重組——block_id 現在不夾帶 planId 了）。
+                // 對 PRODUCTION 類型，記錄「舊 block_id → 新 block_id」的對應，
+                // 讓下面複製鎖定明細時，把 schedule_work_order_lock.wo_id 也換成新的。
+                const woIdRemap = new Map<string, string>();
+
                 prevManualBlocks.forEach(b => {
-                    let newBlockId;
+                    const newBlockId = b.block_type === 'PRODUCTION'
+                        ? generateShortId('WO')
+                        : `BLOCK-${Date.now()}-${Math.floor(Math.random() * 100000)}`;
+
                     if (b.block_type === 'PRODUCTION') {
-                        const woIdPart = b.block_id.replace(`${prevPlanId}-`, '');
-                        newBlockId = `${targetPlanId}-${woIdPart}`;
-                    } else {
-                        newBlockId = `BLOCK-${Date.now()}-${Math.floor(Math.random() * 100000)}`;
+                        woIdRemap.set(b.block_id, newBlockId);
                     }
 
                     insertManualBlock.run(
@@ -712,15 +775,17 @@ async function run() {
                     );
                 });
 
-                // D. 複製前一版計畫的工單鎖定明細
+                // D. 複製前一版計畫的工單鎖定明細（wo_id 換成上面 remap 後的新 block_id）
                 const insertLock = db.prepare(`
                     INSERT INTO schedule_work_order_lock (plan_id, wo_id, is_locked, locked_reason)
                     VALUES (?, ?, ?, ?)
                 `);
                 prevLocks.forEach(lk => {
+                    const newWoId = woIdRemap.get(lk.wo_id);
+                    if (!newWoId) return; // 對應不到（理論上不會發生），跳過避免寫入失效的 wo_id
                     insertLock.run(
                         targetPlanId,
-                        lk.wo_id,
+                        newWoId,
                         lk.is_locked,
                         lk.locked_reason || null
                     );
@@ -1017,7 +1082,8 @@ function buildSchedule(
 
         if (splitSegments) {
             splitSegments.forEach((seg, idx) => {
-                const segWoId = `${order.woId}-SPLIT${idx}`;
+                // 拆批的每一段在原 woId 後面加上 2 碼 16 進位批次號（01, 02, ...），例如 WO-7F2A9C-01
+                const segWoId = `${order.woId}-${(idx + 1).toString(16).toUpperCase().padStart(2, '0')}`;
                 const segPlannedStart = new Date(seg.start).toISOString();
                 const segPlannedEnd = new Date(seg.end).toISOString();
 

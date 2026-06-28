@@ -387,16 +387,17 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
 
                       const typeKey = VALID_BLOCK_TYPES.has(block.type.toLowerCase()) ? block.type.toLowerCase() : 'custom';
                       const isProductionBlock = typeKey === 'production';
+                      // 生產工單顯示工單號碼（比名稱好辨識、不會重複）；非生產區塊（保養/停機等）維持顯示名稱（比 ID 好辨識）
+                      const displayTitle = isProductionBlock ? block.id : block.title;
+                      const bomName = block.subtitle?.split(' | ')[0]?.trim();
+                      const bomId = (block.metadata as any)?.bomId as string | undefined;
+                      const qty = (block.metadata as any)?.qty as number | undefined;
 
                       const leftBorderColor = isConflict
                         ? 'var(--color-danger)'
                         : (isProductionBlock && resource?.color
                             ? resource.color
                             : `var(--block-${typeKey}-text)`);
-                      const typeTextColor = `var(--block-${typeKey}-text)`;
-                      const lineShortname = resource
-                        ? resource.label.replace(/\s*\([^)]*\)/, '').trim()
-                        : block.type.toUpperCase();
 
                       // setup stripe 只在工單的第一個 segment（startAt 與原始 block 同天）顯示
                       const isFirstSegment = new Date(segment.startAt).toDateString() === new Date(block.startAt).toDateString();
@@ -434,7 +435,7 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                       const borderLeft = `${isHovered ? hoverBorderWidth : '3px'} solid ${isHovered ? leftBorderColor : 'var(--border-subtle)'}`;
 
                       return (
-                        <ViewTransition key={`${segment.id}-${segment.startAt}`} default="none" enter="cal-block-in" exit="cal-block-out">
+                        <ViewTransition key={`${segment.id}-${segment.startAt}`} default="cal-block-resize" enter="cal-block-in" exit="cal-block-out">
                           {/* Outer wrapper allows icons to overflow upward beyond the block's top edge */}
                           <div style={{
                             position: 'absolute',
@@ -497,36 +498,43 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                                   overflow: 'hidden',
                                   minHeight: 0,
                                 }}>
-                                  <span style={{
-                                    fontSize: '0.625rem',
-                                    fontWeight: 700,
-                                    color: typeTextColor,
-                                    textTransform: 'uppercase',
-                                    letterSpacing: '0.06em',
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
-                                    whiteSpace: 'nowrap',
-                                    flexShrink: 0,
-                                  }}>
-                                    {lineShortname}
-                                  </span>
-
                                   {showTitle && (
                                     <div style={{
                                       fontSize: '0.75rem',
                                       fontWeight: 600,
                                       color: 'var(--text-primary)',
+                                      fontFamily: isProductionBlock ? 'var(--font-mono)' : undefined,
                                       overflow: 'hidden',
                                       textOverflow: 'ellipsis',
                                       whiteSpace: 'nowrap',
                                       lineHeight: 1.2,
                                       flexShrink: 0,
                                     }}>
-                                      {block.title}
+                                      {displayTitle}
                                     </div>
                                   )}
 
-                                  {showSubtitle && block.subtitle && block.subtitle.split(' | ').map((part, i) => (
+                                  {showSubtitle && isProductionBlock && (
+                                    <>
+                                      {bomName && (
+                                        <div style={{ fontSize: '0.6875rem', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1.2, flexShrink: 0 }}>
+                                          {bomName}
+                                        </div>
+                                      )}
+                                      {bomId && (
+                                        <div style={{ fontSize: '0.6875rem', color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1.2, flexShrink: 0 }}>
+                                          {bomId}
+                                        </div>
+                                      )}
+                                      {qty !== undefined && (
+                                        <div style={{ fontSize: '0.6875rem', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1.2, flexShrink: 0 }}>
+                                          {qty} pcs
+                                        </div>
+                                      )}
+                                    </>
+                                  )}
+
+                                  {showSubtitle && !isProductionBlock && block.subtitle && block.subtitle.split(' | ').map((part, i) => (
                                     <div key={i} style={{
                                       fontSize: '0.6875rem',
                                       color: 'var(--text-secondary)',
@@ -539,36 +547,34 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
                                       {part}
                                     </div>
                                   ))}
+
+                                  {/* 警示 Icon：跟著內容排列，寬度不夠時自動換行 */}
+                                  {(isConflict || !!block.warningIcons?.length) && (
+                                    <div style={{
+                                      display: 'flex',
+                                      flexWrap: 'wrap',
+                                      gap: '3px',
+                                      alignItems: 'center',
+                                      marginTop: '2px',
+                                      flexShrink: 0,
+                                    }}>
+                                      {isConflict && (
+                                        <span
+                                          className="material-icons"
+                                          title="排程衝突"
+                                          style={{ fontSize: '14px', color: 'var(--color-danger)', lineHeight: 1, flexShrink: 0, userSelect: 'none' }}
+                                        >
+                                          warning
+                                        </span>
+                                      )}
+                                      {block.warningIcons?.map((warn, i) => (
+                                        <WarningIcon key={i} warn={warn} size={14} />
+                                      ))}
+                                    </div>
+                                  )}
                                 </div>
                               )}
                             </button>
-
-                            {/* Left icons: conflict + warnings */}
-                            {isFirstSegment && (isConflict || !!block.warningIcons?.length) && (
-                              <div style={{
-                                position: 'absolute',
-                                top: '-8px',
-                                left: '4px',
-                                display: 'flex',
-                                gap: '3px',
-                                alignItems: 'center',
-                                pointerEvents: 'none',
-                                zIndex: 2,
-                              }}>
-                                {isConflict && (
-                                  <span
-                                    className="material-icons"
-                                    title="排程衝突"
-                                    style={{ fontSize: '16px', color: 'var(--color-danger)', lineHeight: 1, flexShrink: 0, userSelect: 'none' }}
-                                  >
-                                    warning
-                                  </span>
-                                )}
-                                {block.warningIcons?.map((warn, i) => (
-                                  <WarningIcon key={i} warn={warn} size={16} />
-                                ))}
-                              </div>
-                            )}
                             {/* Right icon: lock only */}
                             {isFirstSegment && isLocked && (
                               <span
